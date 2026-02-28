@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生日星期查询</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      overflow: hidden;
+    }
+
+    /* 背景星星 */
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .star {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: rgba(255,255,255,0.6);
+      border-radius: 50%;
+      animation: twinkle var(--d) ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.5); }
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 28px;
+      padding: 48px 44px;
+      width: 420px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+
+    .icon {
+      font-size: 52px;
+      margin-bottom: 8px;
+      display: block;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: rgba(255,255,255,0.65);
+      font-size: 13px;
+      margin-bottom: 36px;
+    }
+
+    .input-wrap {
+      position: relative;
+      margin-bottom: 20px;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 16px 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.3s, background 0.3s;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+    .input-wrap input::placeholder { color: rgba(255,255,255,0.5); }
+    .input-wrap input:focus {
+      border-color: rgba(255,255,255,0.8);
+      background: rgba(255,255,255,0.22);
+    }
+    /* 原生日期选择器样式 */
+    .input-wrap input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: 0.7;
+      cursor: pointer;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fff 0%, #e8d5ff 100%);
+      color: #764ba2;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.2); }
+    .btn:active { transform: translateY(0); }
+
+    /* 结果区域 */
+    .result {
+      margin-top: 28px;
+      padding: 24px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.2);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.4s, transform 0.4s;
+      display: none;
+    }
+    .result.show {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .result-date {
+      color: rgba(255,255,255,0.75);
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .result-weekday {
+      color: #fff;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.2);
+    }
+
+    .result-extra {
+      margin-top: 10px;
+      color: rgba(255,255,255,0.65);
+      font-size: 13px;
+    }
+
+    .error {
+      margin-top: 14px;
+      color: #ffb3b3;
+      font-size: 13px;
+      display: none;
+    }
+    .error.show { display: block; }
+
+    /* 节日标签 */
+    .badge {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 4px 14px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 20px;
+      color: #fff;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="card">
+  <span class="icon">🎂</span>
+  <h1>生日星期查询</h1>
+  <p class="subtitle">输入你的生日，发现那天是星期几</p>
+
+  <div class="input-wrap">
+    <input type="date" id="dateInput" />
+  </div>
+
+  <button class="btn" onclick="query()">✨ 查询星期</button>
+
+  <p class="error" id="error">请先选择一个日期！</p>
+
+  <div class="result" id="result">
+    <p class="result-date" id="resultDate"></p>
+    <div class="result-weekday" id="resultWeekday"></div>
+    <p class="result-extra" id="resultExtra"></p>
+    <div id="resultBadge"></div>
+  </div>
+</div>
+
+<script>
+  // 生成背景星星
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.cssText = `
+      left: ${Math.random() * 100}%;
+      top: ${Math.random() * 100}%;
+      --d: ${2 + Math.random() * 4}s;
+      animation-delay: ${Math.random() * 4}s;
+      width: ${1 + Math.random() * 3}px;
+      height: ${1 + Math.random() * 3}px;
+    `;
+    starsEl.appendChild(s);
+  }
+
+  // 设置日期最大值为今天
+  document.getElementById('dateInput').max = new Date().toISOString().split('T')[0];
+
+  const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  const WEEKDAY_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const WEEKDAY_EMOJI = ['☀️', '🌙', '🔥', '💧', '🌿', '⭐', '🪐'];
+
+  function query() {
+    const val = document.getElementById('dateInput').value;
+    const errEl = document.getElementById('error');
+    const resultEl = document.getElementById('result');
+
+    if (!val) {
+      errEl.classList.add('show');
+      resultEl.classList.remove('show');
+      setTimeout(() => resultEl.style.display = 'none', 400);
+      return;
+    }
+    errEl.classList.remove('show');
+
+    const date = new Date(val + 'T00:00:00');
+    const wd = date.getDay();
+    const now = new Date();
+    const age = now.getFullYear() - date.getFullYear()
+      - (now < new Date(now.getFullYear(), date.getMonth(), date.getDate()) ? 1 : 0);
+
+    document.getElementById('resultDate').textContent =
+      `${date.getFullYear()} 年 ${date.getMonth()+1} 月 ${date.getDate()} 日`;
+    document.getElementById('resultWeekday').textContent =
+      WEEKDAY_EMOJI[wd] + ' ' + WEEKDAYS[wd];
+    document.getElementById('resultExtra').textContent =
+      `${WEEKDAY_EN[wd]} · 今年 ${age} 岁`;
+
+    // 特殊节日判断
+    const md = `${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    const festivals = {
+      '01-01': '🎆 元旦宝宝', '02-14': '💝 情人节宝宝', '03-08': '🌸 妇女节宝宝',
+      '05-01': '🏆 劳动节宝宝', '06-01': '🧸 儿童节宝宝', '10-01': '🇨🇳 国庆节宝宝',
+      '12-25': '🎄 圣诞节宝宝', '11-11': '🛒 双十一宝宝', '07-07': '🌌 七夕宝宝',
+    };
+    const badgeEl = document.getElementById('resultBadge');
+    badgeEl.innerHTML = festivals[md] ? `<span class="badge">${festivals[md]}</span>` : '';
+
+    // 触发动画
+    resultEl.style.display = 'block';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resultEl.classList.add('show'));
+    });
+  }
+
+  // 回车触发查询
+  document.getElementById('dateInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') query();
+  });
+</script>
+</body>
+</html>
